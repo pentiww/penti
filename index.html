@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Пентусометр</title>
+<style>
+:root{--bg:#f6f6f6;--card:#fff;--text:#000;--sub:#6e6e73;--line:rgba(0,0,0,.08);--acc:#0381fe;--accbg:rgba(3,129,254,.12);--glass:rgba(255,255,255,.72);--ok:#30b45a;--warn:#f0a020;--hot:#f2672a;--crit:#e5353b;--c:var(--ok)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--card:#1c1c1e;--text:#fff;--sub:#a0a0a6;--line:rgba(255,255,255,.1);--acc:#3e91ff;--accbg:rgba(62,145,255,.2);--glass:rgba(40,40,44,.72)}}
+:root[data-theme="dark"]{--bg:#000;--card:#1c1c1e;--text:#fff;--sub:#a0a0a6;--line:rgba(255,255,255,.1);--acc:#3e91ff;--accbg:rgba(62,145,255,.2);--glass:rgba(40,40,44,.72)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+input{user-select:text;-webkit-user-select:text}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:"Samsung One","Roboto","Segoe UI",system-ui,sans-serif}
+button{font-family:inherit;color:inherit;border:0;background:none;padding:0;transition:transform .15s}
+button:active{transform:scale(.97)}
+#bar{position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 52px);padding-top:env(safe-area-inset-top,0px);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:17px;background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);opacity:0;pointer-events:none;z-index:5}
+#scroll{position:fixed;inset:0;overflow-y:auto;touch-action:pan-y;padding:calc(env(safe-area-inset-top,0px) + 8px) 16px 130px;scrollbar-width:none}
+#scroll::-webkit-scrollbar{display:none}
+#page{max-width:520px;margin:0 auto}
+.vh{text-align:center;padding:24px 0 16px}
+.vh h1{font-size:32px;margin:8px 0 4px;font-weight:600;letter-spacing:-.5px}
+.vh p{margin:0;color:var(--sub);font-size:15px}
+#mh svg{display:block;margin:0 auto}
+.card{background:var(--card);border-radius:28px;padding:18px;margin-bottom:12px}
+.chips{display:flex;gap:8px;overflow-x:auto;touch-action:pan-x;margin:0 -16px 12px;padding:0 16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:10px 16px;border-radius:999px;background:var(--card);font-size:14px;font-weight:500}
+.chip.on{background:var(--acc);color:#fff}
+.gauge{position:relative;padding:22px 14px 18px;text-align:center}
+.gauge svg{width:100%;height:auto;display:block;overflow:visible}
+.trk{stroke:var(--line)}
+#prog{stroke:var(--c);transition:stroke .3s}
+.read{margin-top:-84px;position:relative}
+#num{font-size:58px;font-weight:600;letter-spacing:-2px;line-height:1;font-variant-numeric:tabular-nums}
+#unit{font-size:17px;color:var(--sub);margin-top:4px}
+#status{display:inline-block;margin-top:14px;padding:7px 16px;border-radius:999px;font-size:15px;font-weight:600;color:#fff;background:var(--c);transition:background .3s}
+.shake{animation:sh .12s infinite}
+@keyframes sh{0%{transform:translate(1px,0)}50%{transform:translate(-1px,1px)}100%{transform:translate(0,-1px)}}
+.btns{display:flex;gap:10px;margin-bottom:12px}
+.btn{flex:1;border-radius:999px;padding:16px;font-weight:600;font-size:16px;text-align:center}
+.pri{background:var(--acc);color:#fff}.tn{background:var(--accbg);color:var(--acc)}.dn{background:rgba(229,53,59,.14);color:var(--crit)}
+.btn:disabled{opacity:.55}
+.tip{display:flex;align-items:center;gap:12px}
+.tip p{margin:4px 0 0;color:var(--sub);font-size:14px}
+.list{padding:4px 18px}
+.row{display:flex;align-items:center;gap:12px;padding:13px 0}
+.row+.row{border-top:1px solid var(--line)}
+.row b{flex:1;font-weight:500;font-size:16px}
+.row span,.row2 span{color:var(--sub);font-size:14px;text-align:right}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.row2{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.row2 b{font-weight:500;font-size:15px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.fc{background:var(--card);border-radius:28px;padding:16px;text-align:left;display:flex;flex-direction:column;gap:3px}
+.fc i{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-style:normal;margin-bottom:8px}
+.fc b{font-size:16px;font-weight:600}.fc span{font-size:13px;color:var(--sub)}
+.st{text-align:center;padding:14px 8px}.st b{display:block;font-size:26px;font-weight:600}.st span{font-size:13px;color:var(--sub)}
+.sec{margin:18px 8px 10px;font-size:14px;font-weight:600;color:var(--acc)}
+.ach{text-align:center;padding:14px 8px}.ach i{font-size:30px;font-style:normal;display:block;margin-bottom:4px}.ach span{font-size:13px}
+.ach.lk{opacity:.4;filter:grayscale(1)}
+.sw2{width:48px;height:28px;border-radius:14px;background:var(--line);position:relative;transition:.2s;flex:none}
+.sw2:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s}
+.sw2.on{background:var(--acc)}.sw2.on:after{left:23px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px;border-radius:16px;background:linear-gradient(90deg,var(--acc) var(--p,50%),var(--line) 0);outline:0;overflow:hidden;touch-action:pan-x;margin:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:0;height:0}
+input[type=range]::-moz-range-thumb{width:0;height:0;border:0}
+.inp{width:100%;border:0;border-radius:18px;background:var(--card);color:var(--text);padding:16px;font:16px inherit;font-family:inherit;margin-bottom:10px;outline:0}
+.prof{display:flex;gap:14px;align-items:center}.prof>div{flex:1}.prof .inp{background:var(--bg);margin:8px 0 0}
+.about{text-align:center}.about p{margin:4px 0 0;color:var(--sub);font-size:13px}
+#tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:calc(100% - 32px);max-width:440px;height:66px;border-radius:33px;background:var(--glass);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);display:flex;padding:6px;box-shadow:0 6px 24px rgba(0,0,0,.14);z-index:6}
+.tb{flex:1;border-radius:27px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500;color:var(--sub)}
+.tb.on{background:var(--accbg);color:var(--acc)}
+.tb svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#sub{position:fixed;inset:0;background:var(--bg);z-index:10;transform:translateX(100%);visibility:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility .3s;overflow-y:auto;touch-action:pan-y;padding:calc(env(safe-area-inset-top,0px) + 70px) 16px 40px}
+#sub.on{transform:none;visibility:visible}
+#sbody{max-width:520px;margin:0 auto}
+#back{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:14px;width:46px;height:46px;border-radius:50%;background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);display:none;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.15);z-index:11}
+#sub.on+#back{display:flex}
+#back svg{width:22px;height:22px;stroke:var(--text);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sh{text-align:center;font-size:26px;font-weight:600;margin:0 0 16px}
+.ctr{text-align:center}
+.radar{width:min(78vw,300px);aspect-ratio:1;border-radius:50%;margin:10px auto 16px;position:relative;overflow:hidden;background:radial-gradient(circle,transparent 24%,var(--line) 24% 24.7%,transparent 24.7% 49%,var(--line) 49% 49.7%,transparent 49.7% 74%,var(--line) 74% 74.7%,transparent 74.7%),var(--card)}
+.sw{position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(48,180,90,.6),transparent 30%);animation:spin 2.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bp{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--hot);transform:translate(-50%,-50%);animation:pl 1.6s infinite}
+@keyframes pl{0%,100%{opacity:.2}50%{opacity:1}}
+.big{font-size:56px;font-weight:600}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--c);border-radius:5px}
+.fr{margin-bottom:14px}.fr:last-child{margin:0}
+.ring{width:150px;height:150px;border-radius:50%;margin:16px auto;background:conic-gradient(var(--acc) calc(var(--p)*1%),var(--line) 0);display:flex;align-items:center;justify-content:center;position:relative}
+.ring:before{content:"";position:absolute;inset:14px;border-radius:50%;background:var(--bg)}
+.ring b{position:relative;font-size:34px}
+.cert{border-radius:28px;padding:22px;text-align:center;background:linear-gradient(160deg,#fff7e0,#ffe9b8);color:#3a2a00;border:3px double #c8962a;margin-bottom:12px}
+.cert h2{margin:6px 0 2px;font-size:19px;letter-spacing:1px}.cert .nm{font-size:26px;font-weight:700;margin:8px 0}
+.cert .cr{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;border-top:1px solid rgba(120,80,0,.2)}
+.cert .stamp{display:inline-block;margin-top:10px;border:2px solid #c0392b;color:#c0392b;padding:4px 10px;border-radius:8px;font-weight:700;font-size:12px;transform:rotate(-6deg)}
+.qa{display:block;width:100%;text-align:left;background:var(--card);border-radius:20px;padding:16px;margin-bottom:10px;font-size:16px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 94px);transform:translate(-50%,20px);background:rgba(40,40,44,.94);color:#fff;padding:12px 20px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:90%;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.gh{display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;margin-bottom:12px}
+.gh svg{width:22px;height:22px;fill:currentColor}
+#boot{display:none;position:fixed;inset:0;z-index:50;background:var(--bg);flex-direction:column;align-items:center;justify-content:center;gap:8px;transition:opacity .4s}
+#boot.off{opacity:0;pointer-events:none}
+#boot b{font-size:28px;font-weight:600;margin-top:10px}
+#boot span{font-size:16px;color:var(--sub)}
+.pb{display:block;width:180px;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:16px}
+.pb u{display:block;height:100%;width:0;background:var(--acc);border-radius:3px;animation:ld 2s linear forwards}
+@keyframes ld{to{width:100%}}
+.gauge svg{max-width:340px;margin:0 auto}
+@media (min-width:600px){#page{max-width:640px}#sbody{max-width:600px}}
+@media (min-width:900px){
+ #scroll{padding-left:128px;padding-right:32px}
+ #page{max-width:760px}
+ #bar{padding-left:128px}
+ #tabs{left:20px;top:50%;bottom:auto;transform:translateY(-50%);width:88px;height:auto;max-width:none;flex-direction:column;border-radius:44px;padding:8px;gap:4px}
+ .tb{flex:none;padding:14px 0;border-radius:36px}
+ #sub{padding-left:128px;padding-right:32px}
+ #back{left:128px}
+ #toast{bottom:32px}
+ .grid.lab{grid-template-columns:repeat(3,1fr)}
+}
+@media (hover:hover) and (pointer:fine){
+ #boot{display:flex}
+ #scroll,#sub{scrollbar-width:thin}
+ #scroll::-webkit-scrollbar{display:block;width:8px}
+ #scroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+ button,.btn,.sw2,input[type=range]{cursor:pointer}
+ .btn:hover{filter:brightness(1.08)}
+ .fc:hover{transform:translateY(-2px)}
+ .chip:not(.on):hover,.qa:hover{filter:brightness(.95)}
+ .tb:not(.on):hover{background:var(--line)}
+}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="scroll"><div id="page"></div></div>
+<nav id="tabs">
+  <button class="tb" data-a="tab" data-i="0"><svg viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/></svg>Замер</button>
+  <button class="tb" data-a="tab" data-i="1"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>Лаборатория</button>
+  <button class="tb" data-a="tab" data-i="2"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>История</button>
+  <button class="tb" data-a="tab" data-i="3"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>Ещё</button>
+</nav>
+<div id="sub"><div id="sbody"></div></div>
+<button id="back" data-a="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+<div id="toast"></div>
+<div id="boot"><div id="bi"></div><b>Пентусометр</b><span>Веб-версия</span><i class="pb"><u></u></i></div>
+
+<script>
+(function(){
+var O='var(--ok)',W='var(--warn)',H='var(--hot)',C='var(--crit)';
+var M=[
+ {n:'Пентусство',t:'Измерение уровня пентусства',u:'ПГЦ',lo:14,hi:16,thr:43,max:190,bad:'Пентусство',L:[[0,'Норма',O],[17,'Повышенный',W],[43,'Пентусство',H],[100,'Сильное пентусство',C],[170,'Критический уровень',C],[190,'Максимум!',C]]},
+ {n:'Воздуханство',t:'Измерение воздушности',u:'ПУФ',lo:3,hi:5,thr:20,max:100,bad:'Воздуханство',L:[[0,'Норма',O],[6,'Лёгкий ветерок',W],[20,'Воздуханство',H],[60,'Полный воздух',C],[85,'Улетает!',C],[100,'Максимум!',C]]},
+ {n:'Вода',t:'Количество воды в контенте',u:'л/абз',lo:0.2,hi:0.5,thr:2,max:12,bad:'Вода в контенте',L:[[0,'Норма',O],[0.6,'Разбавлено',W],[2,'Вода в контенте',H],[6,'Потоп',C],[10,'Наводнение',C],[12,'Максимум!',C]]},
+ {n:'Үятсыз бала',t:'Измерение үятсыздығы',u:'мм бет',lo:2,hi:3,thr:12,max:50,bad:'Үятсыз бала',L:[[0,'Норма',O],[4,'Наглеет',W],[12,'Үятсыз бала',H],[30,'Беті қалың',C],[45,'Беті бетон',C],[50,'Максимум!',C]]},
+ {n:'Травма',t:'Насколько травмирован всем',u:'Дост',lo:0.5,hi:1.5,thr:8,max:40,bad:'Травмирован',L:[[0,'Норма',O],[2,'Лёгкий стресс',W],[8,'Травмирован',H],[20,'Глубоко травмирован',C],[35,'Нужен отпуск',C],[40,'Максимум!',C]]}
+];
+var TIPS=['Всё спокойно, дышим ровно.','Чуть выше нормы. Подозрительно.','Это уже настоящее! Держимся.','Зашкаливает. Не паникуем.','Срочно выпейте воды и смените тему.','Стрелка упёрлась в край. Поздравляю?'];
+var A=[['first','🥇','Первый замер'],['pent','🔥','Порог пройден'],['max','💥','Максимум'],['all','🎯','Все шкалы'],['fr','🤝','Друг проверен'],['qz','🧠','Тест пройден']];
+var F=[['radar','📡','Пентус-радар','Кто рядом?','#3e91ff'],['friend','🧪','Проверить друга','По имени','#a259ff'],['compat','💞','Совместимость','Для двоих','#ff5d8f'],['fore','🔮','Прогноз','На сегодня','#f0a020'],['cert','📜','Сертификат','Для скриншота','#30b45a'],['quiz','🧠','Пентус-тест','4 вопроса','#f2672a']];
+var Q=[['Сколько раз вы сегодня сказали «ну типа»?',['0–2','3–10','Сбился со счёта']],['Ваш текст обычно…',['Короткий и по делу','С парой лишних абзацев','Три страницы вступления']],['Что вы делаете, когда неловко?',['Краснею','Улыбаюсь','Делаю вид, что так задумано']],['Любимое состояние?',['Покой','Лёгкий хаос','Полный пентус']]];
+function rnd(m){return m.lo+Math.random()*(m.hi-m.lo);}
+M.forEach(function(m){m.v=rnd(m);});
+var S={tab:0,mi:0,sens:100,vib:1,snd:0,theme:'',name:'',hist:[],ach:{}};
+try{var d=JSON.parse(localStorage.getItem('pen')||'{}');for(var k in d)S[k]=d[k];}catch(e){}
+function sv(){try{localStorage.setItem('pen',JSON.stringify(S));}catch(e){}}
+var $=function(s){return document.querySelector(s);},root=document.documentElement;
+if(S.theme)root.setAttribute('data-theme',S.theme);
+var DESK=matchMedia('(hover:hover) and (pointer:fine)').matches,booting=false;
+function dark(){return S.theme?S.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;}
+var cur=function(){return M[S.mi];};
+function lv(m,v){for(var i=m.L.length-1;i>0;i--)if(v>=m.L[i][0])return i;return 0;}
+function fmt(v){return v.toFixed(1);}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var tt;function toast(t){var e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(function(){e.classList.remove('on');},2200);}
+function vib(p){if(S.vib)try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}}
+var ac;function tick(f){if(!S.snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();var o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.04;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.05);}catch(e){}}
+function seed(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function share(t){try{if(navigator.share){navigator.share({text:t}).catch(function(){});return;}}catch(e){}try{navigator.clipboard.writeText(t).then(function(){toast('Скопировано');});}catch(e){toast('Не удалось поделиться');}}
+
+// ---------- Маскот Пенти ----------
+function mg(f,mo){
+  var a=Math.PI*(1-f),nx=256+38*Math.cos(a),ny=400-38*Math.sin(a),
+  m=mo==2?'<ellipse cx="256" cy="306" rx="13" ry="17" fill="#222"/><path d="M350 212q12 18 0 30q-12-12 0-30z" fill="#7ac8ff"/>':mo==1?'<path d="M238 306h36" stroke="#222" stroke-width="8" stroke-linecap="round"/>':'<path d="M232 298q24 24 48 0" stroke="#222" stroke-width="8" fill="none" stroke-linecap="round"/>',
+  r=mo==2?24:20,p='M212 400A44 44 0 0 1 300 400';
+  return '<ellipse cx="256" cy="466" rx="120" ry="12" fill="#000" opacity=".14"/><ellipse cx="204" cy="446" rx="34" ry="18" fill="#dfe8ff"/><ellipse cx="308" cy="446" rx="34" ry="18" fill="#dfe8ff"/><circle cx="108" cy="302" r="32" fill="#eef3ff"/><circle cx="404" cy="302" r="32" fill="#eef3ff"/><path d="M256 160v-44" stroke="#fff" stroke-width="10" stroke-linecap="round"/><circle cx="256" cy="102" r="20" fill="#ffb020"/><ellipse cx="256" cy="300" rx="152" ry="142" fill="#fff"/><circle cx="208" cy="252" r="'+r+'" fill="#222"/><circle cx="304" cy="252" r="'+r+'" fill="#222"/><circle cx="214" cy="245" r="7" fill="#fff"/><circle cx="310" cy="245" r="7" fill="#fff"/><ellipse cx="168" cy="296" rx="20" ry="12" fill="#ff9db0" opacity=".6"/><ellipse cx="344" cy="296" rx="20" ry="12" fill="#ff9db0" opacity=".6"/>'+m+
+  '<g fill="none" stroke-width="13"><path d="'+p+'" stroke="#30b45a" pathLength="100" stroke-dasharray="32 68"/><path d="'+p+'" stroke="#f0a020" pathLength="100" stroke-dasharray="32 68" stroke-dashoffset="-34"/><path d="'+p+'" stroke="#e5353b" pathLength="100" stroke-dasharray="32 68" stroke-dashoffset="-68"/></g><line x1="256" y1="400" x2="'+nx+'" y2="'+ny+'" stroke="#222" stroke-width="7" stroke-linecap="round"/><circle cx="256" cy="400" r="9" fill="#222"/>';
+}
+function mas(sz,f,mo){return '<svg width="'+sz+'" height="'+sz+'" viewBox="40 70 432 410">'+mg(f,mo)+'</svg>';}
+function icon(sz){return '<svg xmlns="http://www.w3.org/2000/svg" width="'+sz+'" height="'+sz+'" viewBox="0 0 512 512"><defs><linearGradient id="gi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4fa3ff"/><stop offset="1" stop-color="#7b5cff"/></linearGradient></defs><rect width="512" height="512" rx="120" fill="url(#gi)"/><g transform="translate(256 262) scale(.78) translate(-256 -280)">'+mg(.15,0)+'</g></svg>';}
+(function(){var l=document.createElement('link');l.rel='icon';l.href='data:image/svg+xml,'+encodeURIComponent(icon(64));document.head.appendChild(l);})();
+
+// ---------- Страница «Замер» ----------
+function pMeasure(){return '<div class="vh"><div id="mh"></div><h1>Пентусометр</h1><p id="sbt"></p></div>'+
+'<div class="chips">'+M.map(function(x,i){return '<button class="chip'+(i==S.mi?' on':'')+'" data-a="chip" data-i="'+i+'">'+x.n+'</button>';}).join('')+'</div>'+
+'<div class="card gauge" id="gauge"><svg viewBox="0 0 300 165"><path class="trk" d="M30 150A120 120 0 0 1 270 150" fill="none" stroke-width="22" stroke-linecap="round"/><path id="prog" d="M30 150A120 120 0 0 1 270 150" fill="none" stroke-width="22" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/><g id="marks"></g></svg><div class="read"><div id="num"></div><div id="unit"></div><div id="status"></div></div></div>'+
+'<div class="btns"><button class="btn pri" id="bm" data-a="measure">Измерить</button><button class="btn tn" id="bc" data-a="calib">Калибровка</button></div>'+
+'<div class="card tip"><div id="tm"></div><div><b>Пенти советует</b><p id="tp"></p></div></div>'+
+'<div class="card list"><div class="row"><i class="dot" style="background:var(--ok)"></i><b>Норма</b><span id="rn"></span></div><div class="row"><i class="dot" style="background:var(--hot)"></i><b id="bl"></b><span id="rb"></span></div><div class="row"><i class="dot" style="background:var(--crit)"></i><b>Максимум</b><span id="rm"></span></div></div>';}
+function pt(m,v,r){var a=Math.PI*(1-v/m.max);return [150+r*Math.cos(a),150-r*Math.sin(a)];}
+function setMeter(){
+  var m=cur();$('#sbt').textContent=m.t;$('#unit').textContent=m.u;
+  $('#rn').textContent=m.lo+'–'+m.hi+' '+m.u;$('#bl').textContent=m.bad;$('#rb').textContent='от '+m.thr+' '+m.u;$('#rm').textContent=m.max+' '+m.u;
+  var h='';[m.lo,m.thr].forEach(function(v){var a=pt(m,v,98),b=pt(m,v,134);h+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="var(--sub)" stroke-width="2" opacity=".5"/>';});
+  $('#marks').innerHTML=h;
+  document.querySelectorAll('.chip').forEach(function(c,i){c.classList.toggle('on',i==S.mi);});
+  $('#bm').disabled=false;$('#bm').textContent='Измерить';
+  render(m.v);
+}
+function render(v){
+  var m=cur();m.v=v;var pr=$('#prog');if(!pr)return;
+  var i=lv(m,v),s=m.L[i],mo=i==0?0:i<3?1:2;
+  pr.setAttribute('stroke-dasharray',(Math.max(v,m.max*.005)/m.max*100)+' 100');
+  $('#num').textContent=fmt(v);$('#status').textContent=s[1];
+  root.style.setProperty('--c',s[2]);
+  $('#gauge').classList.toggle('shake',v>=m.max);
+  $('#tp').textContent=TIPS[i];
+  $('#mh').innerHTML=mas(96,v/m.max,mo);$('#tm').innerHTML=mas(48,v/m.max,mo);
+}
+var raf=0,holdT=0,growing=false,grew=false,ign=0,sx=0,sy=0;
+function stopAnim(){cancelAnimationFrame(raf);clearTimeout(raf);raf=0;}
+function tween(to,dur,done){
+  stopAnim();var m=cur(),from=m.v,t0=performance.now();
+  (function f(t){var k=Math.min((t-t0)/dur,1),e=1-Math.pow(1-k,3);render(from+(to-from)*e);if(k<1)raf=requestAnimationFrame(f);else{raf=0;done&&done();}})(t0);
+}
+function log(m,v){
+  S.hist.unshift({i:M.indexOf(m),v:+v.toFixed(1),t:Date.now()});S.hist=S.hist.slice(0,50);sv();
+  unlock('first');if(v>=m.thr)unlock('pent');if(v>=m.max)unlock('max');
+  var seen={};S.hist.forEach(function(e){seen[e.i]=1;});if(Object.keys(seen).length>=5)unlock('all');
+}
+function unlock(k){if(S.ach[k])return;S.ach[k]=1;sv();var a=A.filter(function(x){return x[0]==k;})[0];setTimeout(function(){toast('Достижение: '+a[1]+' '+a[2]);},600);}
+function measure(){
+  var b=$('#bm');if(!b||b.disabled||Date.now()<ign)return;
+  b.disabled=true;b.textContent='Измерение…';stopAnim();
+  var t0=performance.now(),m=cur(),amp=(m.hi-m.lo)*1.8*S.sens/100;
+  (function f(t){
+    if(growing||cur()!==m)return;
+    if(t-t0<2200){render(m.lo*.7+Math.random()*amp);tick(300+Math.random()*300);raf=setTimeout(function(){raf=requestAnimationFrame(f);},90);}
+    else tween(rnd(m),500,function(){log(m,m.v);var b2=$('#bm');if(b2){b2.disabled=false;b2.textContent='Измерить заново';}vib(20);});
+  })(t0);
+}
+function calib(){
+  var b=$('#bc'),bm=$('#bm');if(!b||b.disabled||bm.disabled)return;
+  var T=['Калибровка…','Учёт магнитных бурь…','Настройка антенны…','Готово'],i=0;b.disabled=bm.disabled=true;
+  (function s(){var x=$('#bc');if(!x)return;x.textContent=T[i++];if(i<T.length)setTimeout(s,800);else setTimeout(function(){var y=$('#bc');if(y){y.textContent='Калибровка';y.disabled=false;$('#bm').disabled=false;}toast('Датчик откалиброван');vib(20);},700);})();
+}
+function grow(){
+  growing=true;grew=true;stopAnim();
+  var b=$('#bm');if(b){b.disabled=true;b.textContent='Измерение…';}
+  var last=performance.now(),vt=0,m=cur();
+  (function f(t){
+    if(!growing||cur()!==m)return;
+    var dt=Math.min((t-last)/1000,.05);last=t;
+    var v=Math.min(m.max,m.v+(m.max*.042+m.v*.45)*dt*S.sens/100);
+    render(v);vt+=dt*1000;
+    if(vt>130){vt=0;vib(v>=m.max?[30,20,30]:8);tick(200+v/m.max*800);}
+    raf=requestAnimationFrame(f);
+  })(last);
+}
+function release(){
+  clearTimeout(holdT);holdT=0;
+  if(growing){
+    growing=false;stopAnim();ign=Date.now()+300;
+    var m=cur();log(m,m.v);
+    var b=$('#bm');if(b){b.disabled=false;b.textContent='Измерить заново';}
+  }
+}
+
+// ---------- Лаборатория ----------
+function pLab(){return '<div class="vh"><h1>Лаборатория</h1><p>Необычные функции</p></div><div class="grid lab">'+F.map(function(f){return '<button class="fc" data-a="open" data-k="'+f[0]+'"><i style="background:'+f[4]+'33">'+f[1]+'</i><b>'+f[2]+'</b><span>'+f[3]+'</span></button>';}).join('')+'</div>';}
+function vals(name){return M.map(function(m){var r=rng(seed(name.toLowerCase()+m.n))();return {m:m,v:+(m.lo*.8+m.max*.85*Math.pow(r,2.4)).toFixed(1)};});}
+function rows(arr){return '<div class="card">'+arr.map(function(o){var s=o.m.L[lv(o.m,o.v)];return '<div class="fr"><div class="row2"><b>'+o.m.n+'</b><span>'+fmt(o.v)+' '+o.m.u+' · '+s[1]+'</span></div><div class="bar" style="--c:'+s[2]+'"><i style="width:'+Math.max(3,o.v/o.m.max*100)+'%"></i></div></div>';}).join('')+'</div>';}
+function radar(){
+  var n=1+Math.floor(Math.random()*9),h='';
+  for(var i=0;i<n;i++){var a=Math.random()*6.283,r=.15+Math.random()*.8;h+='<i class="bp" style="left:'+(50+r*48*Math.cos(a))+'%;top:'+(50+r*48*Math.sin(a))+'%;animation-delay:'+(Math.random()*1.5)+'s"></i>';}
+  $('#bl2').innerHTML=h;$('#rc').textContent=n;vib(15);tick(600);
+}
+var qs={i:0,p:0};
+function qrender(){
+  var b=$('#qb');
+  if(qs.i<Q.length){b.innerHTML='<div class="card"><b>'+(qs.i+1)+'/'+Q.length+'</b><p style="margin:8px 0 0;font-size:18px">'+Q[qs.i][0]+'</p></div>'+Q[qs.i][1].map(function(a,j){return '<button class="qa" data-a="qa" data-i="'+j+'">'+a+'</button>';}).join('');}
+  else{
+    var m=M[0],v=+(m.lo+qs.p*15).toFixed(1);m.v=v;log(m,v);unlock('qz');var s=m.L[lv(m,v)];
+    b.innerHTML='<div class="ctr">'+mas(120,v/m.max,lv(m,v)<1?0:lv(m,v)<3?1:2)+'<div class="big" style="color:'+s[2]+'">'+fmt(v)+'</div><p style="color:var(--sub)">'+m.u+' · '+s[1]+'</p></div><button class="btn pri" style="width:100%;margin-top:10px" data-a="tomes">Открыть замер</button>';
+  }
+}
+function open(k){
+  var t,h;
+  if(k=='radar'){t='Пентус-радар';h='<div class="radar"><i class="sw"></i><div id="bl2"></div></div><div class="ctr"><div class="big" id="rc">0</div><p style="color:var(--sub);margin:0 0 16px">пентусов рядом</p></div><button class="btn pri" style="width:100%" data-a="rscan">Сканировать снова</button>';}
+  else if(k=='friend'){t='Проверить друга';h='<input class="inp" id="fn" placeholder="Имя друга" maxlength="24"><button class="btn pri" style="width:100%;margin-bottom:12px" data-a="fcheck">Измерить</button><div id="fr"></div>';}
+  else if(k=='compat'){t='Совместимость';h='<input class="inp" id="c1" placeholder="Первое имя" maxlength="24"><input class="inp" id="c2" placeholder="Второе имя" maxlength="24"><button class="btn pri" style="width:100%" data-a="ccheck">Проверить</button><div id="cr"></div>';}
+  else if(k=='fore'){
+    t='Прогноз на сегодня';var ds=new Date().toISOString().slice(0,10),P=['Хороший день для лёгкого пентусства.','Избегайте длинных абзацев.','Магнитные бури усиливают воздуханство.','Не доверяйте своему лицу после полудня.','Сегодня вас никто не травмирует. Почти.','Пейте воду, но не в контенте.','Звёзды советуют помолчать.','Пентусство растёт к вечеру.'];
+    h='<div class="card tip">'+mas(56,.4,0)+'<div><b>Совет дня</b><p>'+P[seed(ds)%P.length]+'</p></div></div>'+rows(M.map(function(m){return {m:m,v:+(m.lo+Math.pow(rng(seed(ds+m.n))(),2)*(m.thr*1.6-m.lo)).toFixed(1)};}));
+  }
+  else if(k=='cert'){
+    t='Сертификат';var D=new Date().toLocaleDateString('ru-RU');
+    h='<div class="cert">'+mas(80,.1,0)+'<h2>СЕРТИФИКАТ ПЕНТУСНОСТИ</h2><div>настоящим подтверждается, что</div><div class="nm">'+esc(S.name||'Пользователь')+'</div>'+M.map(function(m){return '<div class="cr"><span>'+m.n+'</span><b>'+fmt(m.v)+' '+m.u+'</b></div>';}).join('')+'<div class="stamp">ПЕНТУС-ИНСПЕКЦИЯ · '+D+'</div></div><button class="btn pri" style="width:100%" data-a="cshare">Поделиться</button>';
+  }
+  else if(k=='quiz'){t='Пентус-тест';qs={i:0,p:0};h='<div id="qb"></div>';}
+  $('#sbody').innerHTML='<h2 class="sh">'+t+'</h2>'+h;
+  var s=$('#sub');s.scrollTop=0;s.classList.add('on');
+  if(k=='radar')radar();if(k=='quiz')qrender();
+}
+
+// ---------- История ----------
+function pHist(){
+  var h=S.hist,mx=0,sum=0;h.forEach(function(e){var f=e.v/M[e.i].max;if(f>mx)mx=f;sum+=f;});
+  var idx=h.length?Math.round(sum/h.length*1000):0;
+  return '<div class="vh"><h1>История</h1><p>Ваши замеры</p></div>'+
+  '<div class="grid" style="grid-template-columns:1fr 1fr 1fr;gap:8px"><div class="card st"><b>'+h.length+'</b><span>замеров</span></div><div class="card st"><b>'+Math.round(mx*100)+'%</b><span>рекорд</span></div><div class="card st"><b>'+idx+'</b><span>индекс</span></div></div>'+
+  (h.length?'<div class="card list">'+h.slice(0,30).map(function(e){var m=M[e.i],s=m.L[lv(m,e.v)];return '<div class="row"><i class="dot" style="background:'+s[2]+'"></i><b>'+m.n+'<br><span style="font-size:13px">'+s[1]+' · '+new Date(e.t).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</span></b><span style="color:var(--text);font-weight:600">'+fmt(e.v)+' '+m.u+'</span></div>';}).join('')+'</div><button class="btn dn" style="width:100%" data-a="clear">Очистить историю</button>'
+  :'<div class="card ctr" style="padding:30px">'+mas(110,.1,0)+'<p style="color:var(--sub)">Пока пусто. Сделайте первый замер.</p></div>');
+}
+
+// ---------- Ещё ----------
+function sw(k){return '<div class="sw2'+(S[k]?' on':'')+'" data-a="sw" data-k="'+k+'"></div>';}
+function pMore(){
+  return '<div class="vh"><h1>Ещё</h1></div>'+
+  '<div class="card prof">'+icon(64)+'<div><b>Профиль</b><input class="inp" id="nm" placeholder="Ваше имя" maxlength="24" value="'+esc(S.name)+'"></div></div>'+
+  '<div class="card list"><div class="row"><b>Вибрация</b>'+sw('vib')+'</div><div class="row"><b>Звук щелчков</b>'+sw('snd')+'</div><div class="row"><b>Тёмная тема</b><div class="sw2'+(dark()?' on':'')+'" data-a="theme"></div></div>'+(DESK?'<div class="row"><b>Веб-версия</b><span>Компьютер</span></div>':'')+'</div>'+
+  '<div class="card"><div class="row2"><b>Чувствительность датчика</b><span id="sv">'+S.sens+'%</span></div><input type="range" id="sens" min="50" max="150" value="'+S.sens+'" style="--p:'+(S.sens-50)+'%"></div>'+
+  '<a class="btn tn gh" href="https://github.com/pentiww/penti" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.4-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>GitHub</a>'+
+  '<div class="sec">Достижения</div><div class="grid" style="grid-template-columns:1fr 1fr 1fr;gap:8px">'+A.map(function(a){return '<div class="card ach'+(S.ach[a[0]]?'':' lk')+'"><i>'+a[1]+'</i><span>'+a[2]+'</span></div>';}).join('')+'</div>'+
+  '<div class="card about">'+mas(84,.2,0)+'<b style="display:block">Пенти</b><p>Маскот Пентусометра · версия 2.0</p></div>';
+}
+
+// ---------- Навигация ----------
+var TT=['Пентусометр','Лаборатория','История','Ещё'];
+function tab(i){
+  release();stopAnim();S.tab=i;
+  $('#page').innerHTML=[pMeasure,pLab,pHist,pMore][i]();
+  $('#scroll').scrollTop=0;$('#bar').textContent=TT[i];$('#bar').style.opacity=0;
+  document.querySelectorAll('.tb').forEach(function(b,k){b.classList.toggle('on',k===i);});
+  if(i===0)setMeter();
+}
+$('#scroll').addEventListener('scroll',function(){
+  var p=Math.min(this.scrollTop/90,1),v=$('.vh');
+  if(v){v.style.opacity=1-p;v.style.transform='scale('+(1-.12*p)+')';}
+  $('#bar').style.opacity=p;
+});
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-a]');if(!el)return;
+  var a=el.dataset.a,i=+el.dataset.i;
+  if(a=='tab')tab(i);
+  else if(a=='chip'){release();stopAnim();S.mi=i;setMeter();}
+  else if(a=='measure')measure();
+  else if(a=='calib')calib();
+  else if(a=='open')open(el.dataset.k);
+  else if(a=='back')$('#sub').classList.remove('on');
+  else if(a=='rscan')radar();
+  else if(a=='fcheck'){
+    var n=$('#fn').value.trim();if(!n){toast('Введите имя');return;}
+    var v=vals(n),top=v.slice().sort(function(x,y){return y.v/y.m.max-x.v/x.m.max;})[0];
+    $('#fr').innerHTML=rows(v)+'<div class="card tip">'+mas(52,top.v/top.m.max,1)+'<div><b>Вердикт</b><p>Сильнее всего у '+esc(n)+': '+top.m.n.toLowerCase()+' ('+top.m.L[lv(top.m,top.v)][1]+').</p></div></div>';
+    unlock('fr');vib(15);
+  }
+  else if(a=='ccheck'){
+    var x=$('#c1').value.trim(),y=$('#c2').value.trim();if(!x||!y){toast('Введите оба имени');return;}
+    var p=seed([x.toLowerCase(),y.toLowerCase()].sort().join('+'))%101,w=p<30?'Разные частоты':p<60?'Есть резонанс':p<85?'Пентус-пара':'Идеальный синхропентус';
+    $('#cr').innerHTML='<div class="ring" style="--p:'+p+'"><b>'+p+'%</b></div><div class="ctr"><b style="font-size:20px">'+w+'</b></div>';vib(15);
+  }
+  else if(a=='cshare')share((S.name||'Я')+': '+M.map(function(m){return m.n+' '+fmt(m.v)+' '+m.u;}).join(', ')+' — Пентусометр');
+  else if(a=='qa'){qs.p+=i;qs.i++;qrender();}
+  else if(a=='tomes'){$('#sub').classList.remove('on');S.mi=0;tab(0);}
+  else if(a=='sw'){var k=el.dataset.k;S[k]=S[k]?0:1;el.classList.toggle('on',!!S[k]);sv();}
+  else if(a=='theme'){S.theme=dark()?'light':'dark';root.setAttribute('data-theme',S.theme);el.classList.toggle('on',dark());sv();}
+  else if(a=='clear'){S.hist=[];sv();tab(2);toast('История очищена');}
+});
+document.addEventListener('input',function(e){
+  var t=e.target;
+  if(t.id=='nm'){S.name=t.value;sv();}
+  else if(t.id=='sens'){S.sens=+t.value;t.style.setProperty('--p',(S.sens-50)+'%');$('#sv').textContent=S.sens+'%';sv();}
+});
+document.addEventListener('pointerdown',function(e){
+  if(booting||S.tab!==0||$('#sub').classList.contains('on')||e.target.closest('input'))return;
+  sx=e.clientX;sy=e.clientY;clearTimeout(holdT);holdT=setTimeout(grow,350);
+});
+document.addEventListener('pointermove',function(e){if(holdT&&!growing&&Math.hypot(e.clientX-sx,e.clientY-sy)>12){clearTimeout(holdT);holdT=0;}});
+['pointerup','pointercancel'].forEach(function(n){document.addEventListener(n,release);});
+window.addEventListener('blur',release);
+document.addEventListener('contextmenu',function(e){e.preventDefault();});
+$('#bi').innerHTML=icon(112);
+if(DESK){booting=true;setTimeout(function(){booting=false;$('#boot').classList.add('off');},2000);}
+tab(0);
+})();
+</script>
+</body>
+</html>
