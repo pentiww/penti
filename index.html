@@ -108,6 +108,25 @@ input[type=range]::-moz-range-thumb{width:0;height:0;border:0}
 .pb u{display:block;height:100%;width:0;background:var(--acc);border-radius:3px;animation:ld 2s linear forwards}
 @keyframes ld{to{width:100%}}
 .gauge svg{max-width:340px;margin:0 auto}
+.card{margin-bottom:10px}
+.vh{padding:18px 0 12px}.vh h1{font-size:28px}
+#tabs{height:62px}
+#sheet{display:none;position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.4);align-items:flex-end;justify-content:center}
+#sheet.on{display:flex}
+#sp{background:var(--bg);width:100%;max-width:560px;max-height:86vh;overflow-y:auto;border-radius:28px 28px 0 0;padding:20px 16px calc(env(safe-area-inset-bottom,0px) + 20px);touch-action:pan-y}
+.cam{position:relative;border-radius:28px;overflow:hidden;background:#000;aspect-ratio:3/4;max-height:56vh;margin:0 auto 12px}
+.cam video,.cam canvas{width:100%;height:100%;object-fit:cover;display:block}
+.cam canvas{display:none}
+.fb{position:absolute;inset:14%;border:3px solid rgba(255,255,255,.7);border-radius:50%/42%;pointer-events:none}
+.ln{display:none;position:absolute;left:0;right:0;height:3px;background:#3effa0;box-shadow:0 0 14px #3effa0;animation:scn 1.1s ease-in-out infinite alternate}
+.cam.scan .ln{display:block}
+@keyframes scn{from{top:5%}to{top:95%}}
+.lie{display:flex;gap:12px;height:min(62vh,520px)}
+.ls{flex:1;border-radius:28px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:600;transition:flex .35s,opacity .3s;background:rgba(229,53,59,.16);color:var(--crit)}
+.ls.r{background:rgba(48,180,90,.16);color:var(--ok)}
+.lie.think .ls{animation:pl .6s infinite}
+.ls.win{flex:3;background:var(--crit);color:#fff}.ls.r.win{background:var(--ok)}
+.ls.dim{flex:.6;opacity:.35}
 @media (min-width:600px){#page{max-width:640px}#sbody{max-width:600px}}
 @media (min-width:900px){
  #scroll{padding-left:128px;padding-right:32px}
@@ -144,6 +163,7 @@ input[type=range]::-moz-range-thumb{width:0;height:0;border:0}
 </nav>
 <div id="sub"><div id="sbody"></div></div>
 <button id="back" data-a="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+<div id="sheet"><div id="sp"></div></div>
 <div id="toast"></div>
 <div id="boot"><div id="bi"></div><b>Пентусометр</b><span>Веб-версия</span><i class="pb"><u></u></i></div>
 
@@ -159,11 +179,11 @@ var M=[
 ];
 var TIPS=['Всё спокойно, дышим ровно.','Чуть выше нормы. Подозрительно.','Это уже настоящее! Держимся.','Зашкаливает. Не паникуем.','Срочно выпейте воды и смените тему.','Стрелка упёрлась в край. Поздравляю?'];
 var A=[['first','🥇','Первый замер'],['pent','🔥','Порог пройден'],['max','💥','Максимум'],['all','🎯','Все шкалы'],['fr','🤝','Друг проверен'],['qz','🧠','Тест пройден']];
-var F=[['radar','📡','Пентус-радар','Кто рядом?','#3e91ff'],['friend','🧪','Проверить друга','По имени','#a259ff'],['compat','💞','Совместимость','Для двоих','#ff5d8f'],['fore','🔮','Прогноз','На сегодня','#f0a020'],['cert','📜','Сертификат','Для скриншота','#30b45a'],['quiz','🧠','Пентус-тест','4 вопроса','#f2672a']];
+var F=[['radar','📡','Пентус-радар','Кто рядом?','#3e91ff'],['friend','🧪','Проверить друга','По имени','#a259ff'],['compat','💞','Совместимость','Для двоих','#ff5d8f'],['fore','🔮','Прогноз','На сегодня','#f0a020'],['cert','📜','Сертификат','Для скриншота','#30b45a'],['quiz','🧠','Пентус-тест','4 вопроса','#f2672a'],['face','📷','Тест на внешность','Камера','#00b8d4'],['lie','⚖️','Детектор лжи','Правда или ложь','#7c4dff']];
 var Q=[['Сколько раз вы сегодня сказали «ну типа»?',['0–2','3–10','Сбился со счёта']],['Ваш текст обычно…',['Короткий и по делу','С парой лишних абзацев','Три страницы вступления']],['Что вы делаете, когда неловко?',['Краснею','Улыбаюсь','Делаю вид, что так задумано']],['Любимое состояние?',['Покой','Лёгкий хаос','Полный пентус']]];
 function rnd(m){return m.lo+Math.random()*(m.hi-m.lo);}
 M.forEach(function(m){m.v=rnd(m);});
-var S={tab:0,mi:0,sens:100,vib:1,snd:0,theme:'',name:'',hist:[],ach:{}};
+var S={tab:0,mi:0,sens:100,vib:1,snd:0,theme:'',name:'',hist:[],ach:{},lang:'ru',unl:0,off:0,pn:{},pc:{},fm:0,lm:0,cam:'user'};
 try{var d=JSON.parse(localStorage.getItem('pen')||'{}');for(var k in d)S[k]=d[k];}catch(e){}
 function sv(){try{localStorage.setItem('pen',JSON.stringify(S));}catch(e){}}
 var $=function(s){return document.querySelector(s);},root=document.documentElement;
@@ -271,7 +291,7 @@ function release(){
 
 // ---------- Лаборатория ----------
 function pLab(){return '<div class="vh"><h1>Лаборатория</h1><p>Необычные функции</p></div><div class="grid lab">'+F.map(function(f){return '<button class="fc" data-a="open" data-k="'+f[0]+'"><i style="background:'+f[4]+'33">'+f[1]+'</i><b>'+f[2]+'</b><span>'+f[3]+'</span></button>';}).join('')+'</div>';}
-function vals(name){return M.map(function(m){var r=rng(seed(name.toLowerCase()+m.n))();return {m:m,v:+(m.lo*.8+m.max*.85*Math.pow(r,2.4)).toFixed(1)};});}
+function vals(name){return M.map(function(m,i){var q=!S.off&&S.pn[name.toLowerCase()];if(q)return {m:m,v:+q[i]};var r=rng(seed(name.toLowerCase()+m.n))();return {m:m,v:+(m.lo*.8+m.max*.85*Math.pow(r,2.4)).toFixed(1)};});}
 function rows(arr){return '<div class="card">'+arr.map(function(o){var s=o.m.L[lv(o.m,o.v)];return '<div class="fr"><div class="row2"><b>'+o.m.n+'</b><span>'+fmt(o.v)+' '+o.m.u+' · '+s[1]+'</span></div><div class="bar" style="--c:'+s[2]+'"><i style="width:'+Math.max(3,o.v/o.m.max*100)+'%"></i></div></div>';}).join('')+'</div>';}
 function radar(){
   var n=1+Math.floor(Math.random()*9),h='';
@@ -288,7 +308,7 @@ function qrender(){
   }
 }
 function open(k){
-  var t,h;
+  camStop();var t,h;
   if(k=='radar'){t='Пентус-радар';h='<div class="radar"><i class="sw"></i><div id="bl2"></div></div><div class="ctr"><div class="big" id="rc">0</div><p style="color:var(--sub);margin:0 0 16px">пентусов рядом</p></div><button class="btn pri" style="width:100%" data-a="rscan">Сканировать снова</button>';}
   else if(k=='friend'){t='Проверить друга';h='<input class="inp" id="fn" placeholder="Имя друга" maxlength="24"><button class="btn pri" style="width:100%;margin-bottom:12px" data-a="fcheck">Измерить</button><div id="fr"></div>';}
   else if(k=='compat'){t='Совместимость';h='<input class="inp" id="c1" placeholder="Первое имя" maxlength="24"><input class="inp" id="c2" placeholder="Второе имя" maxlength="24"><button class="btn pri" style="width:100%" data-a="ccheck">Проверить</button><div id="cr"></div>';}
@@ -301,9 +321,11 @@ function open(k){
     h='<div class="cert">'+mas(80,.1,0)+'<h2>СЕРТИФИКАТ ПЕНТУСНОСТИ</h2><div>настоящим подтверждается, что</div><div class="nm">'+esc(S.name||'Пользователь')+'</div>'+M.map(function(m){return '<div class="cr"><span>'+m.n+'</span><b>'+fmt(m.v)+' '+m.u+'</b></div>';}).join('')+'<div class="stamp">ПЕНТУС-ИНСПЕКЦИЯ · '+D+'</div></div><button class="btn pri" style="width:100%" data-a="cshare">Поделиться</button>';
   }
   else if(k=='quiz'){t='Пентус-тест';qs={i:0,p:0};h='<div id="qb"></div>';}
-  $('#sbody').innerHTML='<h2 class="sh">'+t+'</h2>'+h;
+  else if(k=='face'){t='Тест на внешность';fo.o=0;FT.done=0;h='<div class="cam" id="cam"><video id="cv" autoplay playsinline muted></video><canvas id="cc"></canvas><i class="fb"></i><i class="ln"></i></div><div class="btns"><button class="btn tn" data-a="flip">Камера</button><button class="btn pri" id="shot" data-a="shot">Снимок</button></div><div id="fres"></div>';}
+  else if(k=='lie'){t='Детектор лжи';h='<div class="lie" id="lie"><div class="ls">Ложь</div><div class="ls r">Правда</div></div>';}
+  $('#sbody').innerHTML='<h2 class="sh" data-a="tt" data-k="'+k+'">'+t+'</h2>'+h;
   var s=$('#sub');s.scrollTop=0;s.classList.add('on');
-  if(k=='radar')radar();if(k=='quiz')qrender();
+  if(k=='radar')radar();if(k=='quiz')qrender();if(k=='face')camStart();
 }
 
 // ---------- История ----------
@@ -312,7 +334,7 @@ function pHist(){
   var idx=h.length?Math.round(sum/h.length*1000):0;
   return '<div class="vh"><h1>История</h1><p>Ваши замеры</p></div>'+
   '<div class="grid" style="grid-template-columns:1fr 1fr 1fr;gap:8px"><div class="card st"><b>'+h.length+'</b><span>замеров</span></div><div class="card st"><b>'+Math.round(mx*100)+'%</b><span>рекорд</span></div><div class="card st"><b>'+idx+'</b><span>индекс</span></div></div>'+
-  (h.length?'<div class="card list">'+h.slice(0,30).map(function(e){var m=M[e.i],s=m.L[lv(m,e.v)];return '<div class="row"><i class="dot" style="background:'+s[2]+'"></i><b>'+m.n+'<br><span style="font-size:13px">'+s[1]+' · '+new Date(e.t).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</span></b><span style="color:var(--text);font-weight:600">'+fmt(e.v)+' '+m.u+'</span></div>';}).join('')+'</div><button class="btn dn" style="width:100%" data-a="clear">Очистить историю</button>'
+  (h.length?'<div class="card list">'+h.slice(0,30).map(function(e){var m=M[e.i],s=m.L[lv(m,e.v)];return '<div class="row"><i class="dot" style="background:'+s[2]+'"></i><b>'+m.n+'<br><span style="font-size:13px">'+s[1]+' · '+new Date(e.t).toLocaleString(LOC(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</span></b><span style="color:var(--text);font-weight:600">'+fmt(e.v)+' '+m.u+'</span></div>';}).join('')+'</div><button class="btn dn" style="width:100%" data-a="clear">Очистить историю</button>'
   :'<div class="card ctr" style="padding:30px">'+mas(110,.1,0)+'<p style="color:var(--sub)">Пока пусто. Сделайте первый замер.</p></div>');
 }
 
@@ -323,10 +345,125 @@ function pMore(){
   '<div class="card prof">'+icon(64)+'<div><b>Профиль</b><input class="inp" id="nm" placeholder="Ваше имя" maxlength="24" value="'+esc(S.name)+'"></div></div>'+
   '<div class="card list"><div class="row"><b>Вибрация</b>'+sw('vib')+'</div><div class="row"><b>Звук щелчков</b>'+sw('snd')+'</div><div class="row"><b>Тёмная тема</b><div class="sw2'+(dark()?' on':'')+'" data-a="theme"></div></div>'+(DESK?'<div class="row"><b>Веб-версия</b><span>Компьютер</span></div>':'')+'</div>'+
   '<div class="card"><div class="row2"><b>Чувствительность датчика</b><span id="sv">'+S.sens+'%</span></div><input type="range" id="sens" min="50" max="150" value="'+S.sens+'" style="--p:'+(S.sens-50)+'%"></div>'+
+  '<div class="card"><div class="row2"><b>Язык</b></div><div class="chips" style="margin:0">'+[['ru','Русский'],['en','English'],['kk','Қазақша']].map(function(l){return '<button class="chip'+(S.lang==l[0]?' on':'')+'" data-a="lang" data-k="'+l[0]+'">'+l[1]+'</button>';}).join('')+'</div></div>'+
   '<a class="btn tn gh" href="https://github.com/pentiww/penti" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.4-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>GitHub</a>'+
   '<div class="sec">Достижения</div><div class="grid" style="grid-template-columns:1fr 1fr 1fr;gap:8px">'+A.map(function(a){return '<div class="card ach'+(S.ach[a[0]]?'':' lk')+'"><i>'+a[1]+'</i><span>'+a[2]+'</span></div>';}).join('')+'</div>'+
-  '<div class="card about">'+mas(84,.2,0)+'<b style="display:block">Пенти</b><p>Маскот Пентусометра · версия 2.0</p></div>';
+  '<div class="card about"><div id="pm">'+mas(84,.2,0)+'</div>'+'<b style="display:block">Пенти</b><p>Маскот Пентусометра · версия 2.0</p></div>';
 }
+
+// ---------- Секреты, камера, детектор, язык ----------
+var LOC=function(){return {ru:'ru-RU',en:'en-US',kk:'kk-KZ'}[S.lang]||'ru-RU';};
+var FTR=['Sub-5','Sub-3','LTN','MTN','HTN','Chadlite','Chad','True Adam'],FC=['#e5353b','#e5353b','#f2672a','#f0a020','#8bc34a','#30b45a','#00b8d4','#7b5cff'],FM=[[60,100],[0,60],[100,160],[0,160]];
+var FT={s:null,done:0},fo={o:0,t:0,h:0,on:0,r:0},SH=null;
+function camStop(){if(FT.s){FT.s.getTracks().forEach(function(t){t.stop();});FT.s=null;}}
+function camStart(){
+  camStop();
+  try{navigator.mediaDevices.getUserMedia({video:{facingMode:S.cam},audio:false}).then(function(s){FT.s=s;var v=$('#cv');if(!v){camStop();return;}v.srcObject=s;v.style.transform=S.cam=='user'?'scaleX(-1)':'none';}).catch(function(){toast('Камера недоступна');});}
+  catch(e){toast('Камера недоступна');}
+}
+function shot(){
+  var b=$('#shot');if(!b||b.disabled)return;
+  var v=$('#cv'),c=$('#cc'),cam=$('#cam');
+  if(FT.done){FT.done=0;$('#fres').innerHTML='';c.style.display='none';v.style.display='block';b.textContent='Снимок';return;}
+  b.disabled=true;
+  if(v.videoWidth){c.width=v.videoWidth;c.height=v.videoHeight;var x=c.getContext('2d');if(S.cam=='user'){x.translate(c.width,0);x.scale(-1,1);}x.drawImage(v,0,0);c.style.display='block';v.style.display='none';}
+  cam.classList.add('scan');vib(15);
+  setTimeout(function(){
+    if(!$('#cam'))return;
+    cam.classList.remove('scan');
+    var r=FM[S.fm],val=Math.max(0,Math.min(160,r[0]+Math.random()*(r[1]-r[0])+fo.o)),i=Math.min(7,Math.floor(val/20));fo.o=0;
+    $('#fres').innerHTML='<div class="card ctr">'+mas(90,val/160,i<3?2:i<5?1:0)+'<div class="big" style="color:'+FC[i]+'">'+FTR[i]+'</div><p style="color:var(--sub);margin:0 0 12px">'+fmt(val)+' ЛГЦ</p><div style="display:flex;gap:4px">'+FTR.map(function(n,j){return '<i style="flex:1;height:8px;border-radius:4px;background:'+(j<=i?FC[j]:'var(--line)')+'"></i>';}).join('')+'</div></div>';
+    FT.done=1;b.disabled=false;b.textContent='Ещё раз';vib(25);
+  },2200);
+}
+function faceOn(){return $('#cv')&&$('#sub').classList.contains('on');}
+function fstop(){fo.on=0;clearTimeout(fo.h);cancelAnimationFrame(fo.r);}
+document.addEventListener('pointerdown',function(e){
+  if(!faceOn()||e.target.closest('button,h2'))return;
+  var n=Date.now();
+  if(n-fo.t<320){fo.o-=15;vib(12);fo.t=0;clearTimeout(fo.h);return;}
+  fo.t=n;clearTimeout(fo.h);
+  fo.h=setTimeout(function(){fo.on=1;vib(8);var l=performance.now();(function f(t){if(!fo.on)return;fo.o+=14*(t-l)/1000;l=t;fo.r=requestAnimationFrame(f);})(l);},350);
+});
+['pointerup','pointercancel'].forEach(function(n){document.addEventListener(n,fstop);});
+window.addEventListener('pagehide',camStop);
+
+document.addEventListener('pointerdown',function(e){
+  var L=$('#lie');if(!L||!$('#sub').classList.contains('on')||!e.target.closest('#lie')||L.classList.contains('think'))return;
+  var rc=L.getBoundingClientRect(),side=e.clientX<rc.left+rc.width/2?0:1,ch=S.lm?side:(Math.random()<.5?0:1),h=L.children;
+  h[0].className='ls';h[1].className='ls r';L.classList.add('think');vib(10);
+  setTimeout(function(){L.classList.remove('think');h[ch].classList.add('win');h[1-ch].classList.add('dim');vib(ch?[20]:[30,30,30]);},1200);
+});
+
+function sheet(f){SH=f;$('#sp').innerHTML=f();$('#sheet').classList.add('on');}
+$('#sheet').addEventListener('click',function(e){if(e.target===this)this.classList.remove('on');});
+function rr(id,v){var e=$('#'+id);if(!e)return;e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));}
+function lst(t){var o=t=='n'?S.pn:S.pc,k=Object.keys(o);if(!k.length)return '';return '<div class="card list">'+k.map(function(x){return '<div class="row" data-a="pl" data-t="'+t+'" data-k="'+esc(x)+'"><b>'+esc(t=='n'?x:x.split('+').join(' + '))+'</b>'+(t=='c'?'<span>'+o[x]+'%</span>':'')+'<span data-a="pd" data-t="'+t+'" data-k="'+esc(x)+'">✕</span></div>';}).join('')+'</div>';}
+function chs(a,c,act){return '<div class="chips" style="margin:0 0 12px">'+a.map(function(x,i){return '<button class="chip'+(i==c?' on':'')+'" data-a="'+act+'" data-i="'+i+'">'+x+'</button>';}).join('')+'</div>';}
+function secName(){return '<div class="sec">Настройка имени</div><input class="inp" id="pn" placeholder="Имя друга" maxlength="24"><div class="card">'+M.map(function(m,i){return '<div class="row2"><b>'+m.n+'</b><span id="pv'+i+'">'+m.lo+'</span></div><input type="range" class="pr" data-o="pv'+i+'" id="pr'+i+'" min="0" max="'+m.max+'" step="'+(m.max<20?.1:.5)+'" value="'+m.lo+'" style="--p:'+(m.lo/m.max*100)+'%;margin-bottom:12px">';}).join('')+'</div><button class="btn pri" style="width:100%;margin-bottom:10px" data-a="ps" data-t="n">Сохранить</button>'+lst('n');}
+function secCompat(){return '<div class="sec">Настройка совместимости</div><input class="inp" id="q1" placeholder="Первое имя" maxlength="24"><input class="inp" id="q2" placeholder="Второе имя" maxlength="24"><div class="card"><div class="row2"><b>%</b><span id="qv">50</span></div><input type="range" data-o="qv" id="qp" min="0" max="100" step="1" value="50" style="--p:50%"></div><button class="btn pri" style="width:100%;margin-bottom:10px" data-a="ps" data-t="c">Сохранить</button>'+lst('c');}
+function panelAll(){return secName()+secCompat()+'<div class="sec">Тест на внешность</div>'+chs(['Авто','Низкий','Высокий','Любой'],S.fm,'fm')+'<div class="sec">Детектор лжи</div>'+chs(['Случайный','По стороне'],S.lm,'lm')+'<button class="btn '+(S.off?'tn':'dn')+'" style="width:100%;margin-top:14px" data-a="off">'+(S.off?'Включить':'Отключить')+'</button>';}
+function gate(){if(S.unl)sheet(panelAll);else sheet(function(){return '<input class="inp" id="cd" type="password" autocomplete="off"><button class="btn pri" style="width:100%" data-a="cok">ОК</button>';});}
+var tc=0,tl=0;
+function ttap(k){
+  var n=Date.now();tc=n-tl<700?tc+1:1;tl=n;if(tc<4)return;tc=0;if(!S.unl)return;
+  if(k=='friend'&&!S.off)sheet(secName);
+  else if(k=='compat'&&!S.off)sheet(secCompat);
+  else if(k=='face'){S.fm=(S.fm+1)%4;sv();vib(20);toast('Режим · '+(S.fm+1));}
+  else if(k=='lie'){S.lm=S.lm?0:1;sv();vib(20);toast('Режим · '+(S.lm+1));}
+}
+var pc=0,pt1=0,pd=0,pT=0;
+document.addEventListener('pointerdown',function(e){
+  if(!e.target.closest('#pm'))return;
+  var n=Date.now();pd=n;clearTimeout(pT);
+  if(pc>=4&&n-pt1<1000)pT=setTimeout(function(){pc=0;gate();},600);
+});
+document.addEventListener('pointerup',function(e){
+  if(!e.target.closest('#pm'))return;
+  var n=Date.now();clearTimeout(pT);
+  if(n-pd<300){pc=(n-pt1<800?pc:0)+1;pt1=n;}else if(pc<4)pc=0;
+});
+
+var D={en:{},kk:{}},UN={'ПГЦ':'PGHz','ПУФ':'PUF','л/абз':'L/para','мм бет':'mm','Дост':'Dost','ЛГЦ':'LGHz'};
+['Замер|Measure|Өлшеу','Лаборатория|Lab|Зертхана','История|History|Тарих','Ещё|More|Тағы','Необычные функции|Unusual features|Ерекше функциялар','Ваши замеры|Your readings|Өлшемдеріңіз',
+'Пентусство|Pentusness|','Воздуханство|Airiness|Ауалық','Вода|Water|Су','Травма|Trauma|Жарақат','Норма|Normal|Қалыпты','Повышенный|Elevated|Жоғары','Сильное пентусство|Strong pentusness|Күшті пентусство','Критический уровень|Critical level|Сыни деңгей','Максимум!|Max!|','Максимум|Maximum|',
+'Лёгкий ветерок|Light breeze|Жеңіл жел','Полный воздух|Full air|Толық ауа','Улетает!|Flying away!|Ұшып барады!','Разбавлено|Diluted|Сұйылтылған','Вода в контенте|Water in content|Контенттегі су','Потоп|Flood|Тасқын','Наводнение|Deluge|Су тасқыны',
+'Наглеет|Getting bold|Тентектенуде','Беті бетон|Concrete face|','Лёгкий стресс|Mild stress|Жеңіл стресс','Травмирован|Traumatized|Жарақаттанған','Глубоко травмирован|Deeply traumatized|Қатты жарақаттанған','Нужен отпуск|Needs a vacation|Демалыс керек',
+'Измерение уровня пентусства|Pentusness level scan|Пентусство деңгейін өлшеу','Измерение воздушности|Airiness scan|Ауалықты өлшеу','Количество воды в контенте|Amount of water in content|Контенттегі су мөлшері','Измерение үятсыздығы|Shamelessness scan|Үятсыздықты өлшеу','Насколько травмирован всем|How traumatized by everything|Бәрінен қаншалықты жарақаттанған',
+'Всё спокойно, дышим ровно.|All calm, breathing evenly.|Бәрі тыныш, тыныс тегіс.','Чуть выше нормы. Подозрительно.|Slightly above normal. Suspicious.|Нормадан сәл жоғары. Күмәнді.','Это уже настоящее! Держимся.|This is the real thing! Hang in there.|Бұл шын! Шыдаймыз.','Зашкаливает. Не паникуем.|Off the charts. Don’t panic.|Шектен асты. Үрейленбейміз.','Срочно выпейте воды и смените тему.|Drink some water and change the subject.|Тез су ішіп, тақырыпты ауыстырыңыз.','Стрелка упёрлась в край. Поздравляю?|The needle hit the edge. Congrats?|Тіл шетке тірелді. Құттықтаймын?',
+'Пенти советует|Penti says|Пентидің кеңесі','Измерить|Measure|Өлшеу','Измерить заново|Measure again|Қайта өлшеу','Измерение…|Measuring…|Өлшенуде…','Калибровка|Calibration|Калибрлеу','Калибровка…|Calibrating…|Калибрлеу…','Учёт магнитных бурь…|Checking magnetic storms…|Магнит дауылдарын есептеу…','Настройка антенны…|Tuning the antenna…|Антеннаны баптау…','Готово|Done|Дайын','Датчик откалиброван|Sensor calibrated|Датчик калибрленді',
+'Кто рядом?|Who is nearby?|Кім жақын?','Проверить друга|Check a friend|Досты тексеру','По имени|By name|Аты бойынша','Совместимость|Compatibility|Үйлесімділік','Для двоих|For two|Екеуіне арналған','Прогноз|Forecast|Болжам','На сегодня|For today|Бүгінге','Для скриншота|For a screenshot|Скриншотқа','Пентус-тест|Pentus quiz|','4 вопроса|4 questions|4 сұрақ','Пентус-радар|Pentus radar|',
+'Тест на внешность|Looks test|Келбет тесті','Детектор лжи|Lie detector|Өтірік детекторы','Правда или ложь|Truth or lie|Шындық па, өтірік пе','Прогноз на сегодня|Today’s forecast|Бүгінгі болжам','пентусов рядом|pentuses nearby|жақын пентустар','Сканировать снова|Scan again|Қайта сканерлеу',
+'Имя друга|Friend’s name|Дос аты','Введите имя|Enter a name|Атын енгізіңіз','Вердикт|Verdict|Үкім','Первое имя|First name|Бірінші ат','Второе имя|Second name|Екінші ат','Проверить|Check|Тексеру','Введите оба имени|Enter both names|Екі атты енгізіңіз','Разные частоты|Different frequencies|Әртүрлі жиіліктер','Есть резонанс|There is resonance|Резонанс бар','Пентус-пара|Pentus couple|Пентус-жұп','Идеальный синхропентус|Perfect synchropentus|Тамаша синхропентус',
+'Совет дня|Tip of the day|Күн кеңесі','Поделиться|Share|Бөлісу','Скопировано|Copied|Көшірілді','Не удалось поделиться|Could not share|Бөлісу мүмкін болмады','СЕРТИФИКАТ ПЕНТУСНОСТИ|PENTUSNESS CERTIFICATE|ПЕНТУСТЫҚ СЕРТИФИКАТЫ','настоящим подтверждается, что|this certifies that|осымен куәландырылады','Пользователь|User|Пайдаланушы','ПЕНТУС-ИНСПЕКЦИЯ|PENTUS INSPECTION|','Открыть замер|Open measurement|Өлшеуді ашу',
+'замеров|readings|өлшем','рекорд|record|','индекс|index|','Очистить историю|Clear history|Тарихты тазалау','История очищена|History cleared|Тарих тазаланды','Пока пусто. Сделайте первый замер.|Nothing here yet. Take your first reading.|Әзірге бос. Алғашқы өлшемді жасаңыз.',
+'Профиль|Profile|','Ваше имя|Your name|Атыңыз','Вибрация|Vibration|Діріл','Звук щелчков|Click sound|Шерту дыбысы','Тёмная тема|Dark theme|Қараңғы тақырып','Веб-версия|Web version|Веб-нұсқа','Компьютер|Computer|','Чувствительность датчика|Sensor sensitivity|Датчик сезімталдығы','Язык|Language|Тіл','Достижения|Achievements|Жетістіктер','Достижение|Achievement|Жетістік',
+'Первый замер|First reading|Алғашқы өлшем','Порог пройден|Threshold passed|Шектен өтті','Все шкалы|All scales|Барлық шкала','Друг проверен|Friend checked|Дос тексерілді','Тест пройден|Quiz completed|Тест өтілді','Маскот Пентусометра|Pentusometer mascot|Пентусометр маскоты','версия 2.0|version 2.0|нұсқа 2.0',
+'Режим|Mode|','Камера недоступна|Camera unavailable|Камера қолжетімсіз','Снимок|Shoot|Түсіру','Ещё раз|Again|Қайта','Ложь|Lie|Өтірік','Правда|Truth|Шындық','Сохранить|Save|Сақтау','Сохранено|Saved|Сақталды','Настройка имени|Name setup|Атты баптау','Настройка совместимости|Compatibility setup|Үйлесімділікті баптау',
+'Авто|Auto|','Низкий|Low|Төмен','Высокий|High|Жоғары','Любой|Any|Кез келгені','Случайный|Random|Кездейсоқ','По стороне|By side|Тарап бойынша','Отключить|Disable|Өшіру','Включить|Enable|Қосу'
+].forEach(function(l){var q=l.split('|');D.en[q[0]]=q[1]||q[0];D.kk[q[0]]=q[2]||q[0];});
+function tx(s){
+  var L=S.lang;if(L=='ru')return s;var d=D[L];
+  return s.split(/( · |: )/).map(function(p){
+    var m=p.match(/^([^\p{L}\d]*)([\s\S]*?)(\s*)$/u),c=m[2],r=d[c]!==undefined?d[c]:c.replace(/^от /,'≥ ');
+    if(L=='en')r=r.replace(/ПГЦ|ПУФ|л\/абз|мм бет|Дост|ЛГЦ/g,function(u){return UN[u];});
+    return m[1]+r+m[3];
+  }).join('');
+}
+function trN(n){
+  var pn=n.parentNode&&n.parentNode.nodeName;if(pn=='SCRIPT'||pn=='STYLE')return;
+  if(n._o===undefined||n.nodeValue!==n._t)n._o=n.nodeValue;
+  var v=tx(n._o);n._t=v;if(n.nodeValue!==v)n.nodeValue=v;
+}
+function trAll(r){
+  var w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT),n;while(n=w.nextNode())trN(n);
+  if(r.querySelectorAll)r.querySelectorAll('[placeholder]').forEach(function(e){if(e._p===undefined)e._p=e.placeholder;e.placeholder=tx(e._p);});
+}
+function applyLang(){root.lang=S.lang;trAll(document.body);}
+new MutationObserver(function(ms){
+  if(S.lang=='ru')return;
+  ms.forEach(function(m){if(m.type=='characterData')trN(m.target);else m.addedNodes.forEach(function(n){if(n.nodeType==3)trN(n);else if(n.nodeType==1)trAll(n);});});
+}).observe(document.body,{childList:true,subtree:true,characterData:true});
 
 // ---------- Навигация ----------
 var TT=['Пентусометр','Лаборатория','История','Ещё'];
@@ -350,17 +487,32 @@ document.addEventListener('click',function(e){
   else if(a=='measure')measure();
   else if(a=='calib')calib();
   else if(a=='open')open(el.dataset.k);
-  else if(a=='back')$('#sub').classList.remove('on');
+  else if(a=='back'){camStop();$('#sub').classList.remove('on');}
+  else if(a=='shot')shot();
+  else if(a=='flip'){S.cam=S.cam=='user'?'environment':'user';sv();FT.done=0;camStart();var v=$('#cv');if(v){v.style.display='block';$('#cc').style.display='none';$('#fres').innerHTML='';$('#shot').textContent='Снимок';}}
+  else if(a=='tt')ttap(el.dataset.k);
+  else if(a=='ps'){
+    if(el.dataset.t=='n'){var nn=$('#pn').value.trim().toLowerCase();if(!nn){toast('Введите имя');return;}S.pn[nn]=M.map(function(m,j){return +$('#pr'+j).value;});}
+    else{var x1=$('#q1').value.trim().toLowerCase(),y1=$('#q2').value.trim().toLowerCase();if(!x1||!y1){toast('Введите оба имени');return;}S.pc[[x1,y1].sort().join('+')]=+$('#qp').value;}
+    sv();toast('Сохранено');sheet(SH);
+  }
+  else if(a=='pl'){var kk=el.dataset.k;if(el.dataset.t=='n'){$('#pn').value=kk;S.pn[kk].forEach(function(v,j){rr('pr'+j,v);});}else{var pp=kk.split('+');$('#q1').value=pp[0];$('#q2').value=pp[1];rr('qp',S.pc[kk]);}}
+  else if(a=='pd'){if(el.dataset.t=='n')delete S.pn[el.dataset.k];else delete S.pc[el.dataset.k];sv();sheet(SH);}
+  else if(a=='cok'){var cd=$('#cd');if(cd.value.trim().toUpperCase()==='PENTUK'){S.unl=1;sv();sheet(panelAll);}else{cd.value='';cd.classList.add('shake');setTimeout(function(){cd.classList.remove('shake');},400);}}
+  else if(a=='fm'){S.fm=i;sv();sheet(SH);}
+  else if(a=='lm'){S.lm=i;sv();sheet(SH);}
+  else if(a=='off'){S.off=S.off?0:1;sv();sheet(SH);}
+  else if(a=='lang'){S.lang=el.dataset.k;sv();applyLang();tab(3);}
   else if(a=='rscan')radar();
   else if(a=='fcheck'){
     var n=$('#fn').value.trim();if(!n){toast('Введите имя');return;}
     var v=vals(n),top=v.slice().sort(function(x,y){return y.v/y.m.max-x.v/x.m.max;})[0];
-    $('#fr').innerHTML=rows(v)+'<div class="card tip">'+mas(52,top.v/top.m.max,1)+'<div><b>Вердикт</b><p>Сильнее всего у '+esc(n)+': '+top.m.n.toLowerCase()+' ('+top.m.L[lv(top.m,top.v)][1]+').</p></div></div>';
+    $('#fr').innerHTML=rows(v)+'<div class="card tip">'+mas(52,top.v/top.m.max,1)+'<div><b>Вердикт</b><p>'+esc(n)+' · '+top.m.n+' · '+top.m.L[lv(top.m,top.v)][1]+'</p></div></div>';
     unlock('fr');vib(15);
   }
   else if(a=='ccheck'){
     var x=$('#c1').value.trim(),y=$('#c2').value.trim();if(!x||!y){toast('Введите оба имени');return;}
-    var p=seed([x.toLowerCase(),y.toLowerCase()].sort().join('+'))%101,w=p<30?'Разные частоты':p<60?'Есть резонанс':p<85?'Пентус-пара':'Идеальный синхропентус';
+    var pk=[x.toLowerCase(),y.toLowerCase()].sort().join('+'),p=(!S.off&&S.pc[pk]!=null)?S.pc[pk]:seed(pk)%101,w=p<30?'Разные частоты':p<60?'Есть резонанс':p<85?'Пентус-пара':'Идеальный синхропентус';
     $('#cr').innerHTML='<div class="ring" style="--p:'+p+'"><b>'+p+'%</b></div><div class="ctr"><b style="font-size:20px">'+w+'</b></div>';vib(15);
   }
   else if(a=='cshare')share((S.name||'Я')+': '+M.map(function(m){return m.n+' '+fmt(m.v)+' '+m.u;}).join(', ')+' — Пентусометр');
@@ -372,18 +524,19 @@ document.addEventListener('click',function(e){
 });
 document.addEventListener('input',function(e){
   var t=e.target;
-  if(t.id=='nm'){S.name=t.value;sv();}
+  if(t.dataset.o){$('#'+t.dataset.o).textContent=t.value;t.style.setProperty('--p',((t.value-t.min)/(t.max-t.min)*100)+'%');}
+  else if(t.id=='nm'){S.name=t.value;sv();}
   else if(t.id=='sens'){S.sens=+t.value;t.style.setProperty('--p',(S.sens-50)+'%');$('#sv').textContent=S.sens+'%';sv();}
 });
 document.addEventListener('pointerdown',function(e){
-  if(booting||S.tab!==0||$('#sub').classList.contains('on')||e.target.closest('input'))return;
+  if(booting||S.tab!==0||$('#sub').classList.contains('on')||$('#sheet').classList.contains('on')||e.target.closest('input'))return;
   sx=e.clientX;sy=e.clientY;clearTimeout(holdT);holdT=setTimeout(grow,350);
 });
 document.addEventListener('pointermove',function(e){if(holdT&&!growing&&Math.hypot(e.clientX-sx,e.clientY-sy)>12){clearTimeout(holdT);holdT=0;}});
 ['pointerup','pointercancel'].forEach(function(n){document.addEventListener(n,release);});
 window.addEventListener('blur',release);
 document.addEventListener('contextmenu',function(e){e.preventDefault();});
-$('#bi').innerHTML=icon(112);
+$('#bi').innerHTML=icon(112);applyLang();
 if(DESK){booting=true;setTimeout(function(){booting=false;$('#boot').classList.add('off');},2000);}
 tab(0);
 })();
